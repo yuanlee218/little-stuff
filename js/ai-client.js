@@ -29,5 +29,6 @@ export const ai = {
   onProgress: (fn) => { progressFn = fn; },
   load: () => call('load'),
   recognize: (blob) => call('recognize', blob),
+  classify: (embedding) => call('classify', embedding),
   cutout: (blob) => call('cutout', blob),
 };

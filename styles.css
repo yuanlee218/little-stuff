@@ -179,6 +179,11 @@ main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
 .chips.all .chip.extra { display: inline-block; }
 .chips.all .more { display: none; }
 .chip.more { border-style: dashed; color: var(--muted); }
+/* "more…" list grouped by genre; collapsed, the groups vanish and only the picked chip shows */
+.genre-group { display: contents; }
+.genre-name { display: none; }
+.chips.all .genre-group { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.chips.all .genre-name { display: block; width: 100%; margin-top: 6px; color: var(--muted); font-size: 14px; }
 .field {
   width: 100%; font: inherit; font-size: 17px; color: var(--ink); background: var(--paper-2);
   border: 1.8px solid var(--ink); border-radius: 14px; padding: 9px 12px; outline: none;

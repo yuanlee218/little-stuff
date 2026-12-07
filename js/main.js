@@ -1,10 +1,13 @@
 import { entries } from './db.js';
-import { TYPES, typeById, cosine } from './types.js';
+import { TYPES, GENRES, typeById, genreById, cosine } from './types.js';
 import { ai } from './ai-client.js';
-import { fileToCanvas, makeSticker, polaroid, toBlob } from './sticker.js';
+import { fileToCanvas, makeSticker, makeCanvas, polaroid, toBlob } from './sticker.js';
 
 const MOODS = ['🥰', '😆', '🤩', '😌', '🥹', '😋', '🤭', '😴'];
 const SIMILAR = 0.86; // CLIP image-image cosine above this = "looks like your …"
+// Top guess below this = don't preselect a type, ask instead.
+// Eval run 2 (agent/eval/results_v2_2026-12-07.md): all 4 photos under 0.30 were wrong; every right one was ≥ 0.48.
+const UNSURE = 0.30;
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,8 +179,40 @@ function dayView(ds) {
     <button class="btn ghost" data-act="add-on" data-day="${ds}">＋ Add to this day</button>`);
 }
 
+// ---------------- AI guess: genre first, then 3 types ----------------
+// types = [{ id, p }] sorted high to low. Genre = the genre whose types add up to the most.
+// The 3 suggestions put that genre's types first (eval: top-3 hit rate 20 → 22 of 25).
+function makeGuess(types) {
+  const gSum = {};
+  for (const { id, p } of types) { const g = typeById(id).genre; if (g) gSum[g] = (gSum[g] || 0) + p; }
+  const genre = Object.entries(gSum).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  const inG = (id) => (typeById(id).genre === genre ? 1 : 0);
+  const top3 = types.filter((t) => t.id !== 'other').sort((a, b) => inG(b.id) - inG(a.id) || b.p - a.p).slice(0, 3).map((t) => t.id);
+  return { genre, top3, confident: types[0].p >= UNSURE };
+}
+
+// Apply a (new) guess to the draft. Never overrides a type the user picked themself.
+function applyGuess(d, types, refined = false) {
+  // The second look (photo + cut-out) always replaces the first, even when unsure: on the 4 unsure photos
+  // it fixed one (forks → tableware) and made none worse; keeping the first guess was tested and dropped.
+  d.types = types;
+  d.guess = { ...makeGuess(types), refined };
+  if (d.typeTouched) return;
+  const prevLabel = typeById(d.type).label;
+  d.type = d.guess.confident ? d.guess.top3[0] : 'other';
+  if (!d.name || d.name === prevLabel) d.name = d.guess.confident ? typeById(d.type).label : '';
+}
+
+const normVec = (v) => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return v.map((x) => x / s); };
+function onWhite(canvas) {
+  const c = makeCanvas(canvas.width, canvas.height);
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(canvas, 0, 0);
+  return c;
+}
+
 // ---------------- add / edit flow ----------------
-let draft = null; // { id?, stickerBlob, stickerURL, photoBlob, embedding, types, type, name, mood, note, place, date }
+let draft = null; // { id?, stickerBlob, stickerURL, photoBlob, embedding, types, guess, type, typeTouched, name, mood, note, place, date }
 
 async function startAdd(file, date) {
   const photoURL = URL.createObjectURL(file);
@@ -222,25 +257,36 @@ async function startAdd(file, date) {
     // Show the form now with a framed-photo placeholder; the die-cut sticker swaps in when ready.
     const placeholder = await toBlob(polaroid(canvas, 640));
     const photoBlob = await toBlob(await fileToCanvas(file, 480), 'image/jpeg', 0.8);
-    const top = typeById(types[0].id);
     const d = draft = {
-      stickerBlob: placeholder, stickerURL: URL.createObjectURL(placeholder), photoBlob, embedding, types,
-      type: top.id, name: top.label, mood: '', note: '', place: '', date: date || dateStr(new Date()),
+      stickerBlob: placeholder, stickerURL: URL.createObjectURL(placeholder), photoBlob, embedding,
+      type: 'other', name: '', mood: '', note: '', place: '', date: date || dateStr(new Date()),
       times, cutting: true, cutStart: performance.now(),
     };
+    applyGuess(d, types);
     d.cutPromise = ai.cutout(blob).then(async ({ result: mask, ms: cutMs }) => {
-      const { canvas: st } = makeSticker(canvas, mask);
+      const { canvas: st, cutout: ok } = makeSticker(canvas, mask);
       const sb = await toBlob(st);
       URL.revokeObjectURL(d.stickerURL);
       d.stickerBlob = sb; d.stickerURL = URL.createObjectURL(sb);
       d.times.cutout = cutMs;
+      // Second look: photo + clean cut-out together guess better (eval: 18 → 20 of 25).
+      // Skipped when the cut-out failed: a bad cut-out makes the guess worse.
+      if (ok) {
+        try {
+          const { result: r2 } = await ai.recognize(await toBlob(onWhite(st), 'image/jpeg', 0.92));
+          const both = normVec(embedding.map((x, i) => x + r2.embedding[i]));
+          const { result: types2 } = await ai.classify(both);
+          if (draft === d) syncDraftFromForm();
+          applyGuess(d, types2, true);
+        } catch (err) { console.warn('second look failed', err); }
+      }
     }).catch((err) => {
       console.error(err);
       d.cutError = String(err.message || err); // keep the framed photo as the sticker
     }).finally(() => {
       d.cutting = false;
-      console.log('[little-stuff] timings', d.times, types.slice(0, 3));
-      if (draft === d) updatePreview();
+      console.log('[little-stuff] timings', d.times, d.types.slice(0, 3), d.guess);
+      if (draft === d) { updatePreview(); updateTypeBlock(); }
     });
     editForm();
   } catch (err) {
@@ -292,22 +338,46 @@ function similarTo(embedding, excludeId) {
   return best;
 }
 
+// "What is it?" block: AI's genre guess, 3 suggested types, and "more…" = every type grouped by genre.
+function typeBlock(d) {
+  const sug = d.guess?.top3 || [];
+  const chip = (t, extra) => `<button class="chip ${d.type === t.id ? 'on' : ''} ${extra ? 'extra' : ''}" data-type="${t.id}">${t.emoji} ${esc(t.label)}</button>`;
+  const groups = [...GENRES, { id: null, label: 'Something else', emoji: '✨' }].map((g) => {
+    const ts = TYPES.filter((t) => t.genre === g.id && !sug.includes(t.id));
+    return ts.length ? `<div class="genre-group"><span class="genre-name">${g.emoji} ${esc(g.label)}</span>${ts.map((t) => chip(t, true)).join('')}</div>` : '';
+  }).join('');
+  const g = genreById(d.guess?.genre);
+  let note = '';
+  if (d.guess && !d.typeTouched) {
+    note = d.guess.confident
+      ? `AI guess${g ? `: ${g.emoji} ${esc(g.label)}` : ''}${d.guess.refined ? ' ✨' : ''} · tap to fix`
+      : `not sure 🤔${g ? ` maybe ${g.emoji} ${esc(g.label)}?` : ''} tap one`;
+  }
+  return `<label class="lbl">What is it? <small>${note}</small></label>
+    <div class="chips" id="chips">${sug.map((id) => chip(typeById(id), false)).join('')}${groups}<button class="chip more" data-act="more-types">more…</button></div>`;
+}
+
+// Swap in a refined guess without re-rendering the form (keeps typing and focus intact).
+function updateTypeBlock() {
+  const d = draft, el = $('#typeBlock');
+  if (!d || !el) return;
+  const all = $('#chips')?.classList.contains('all');
+  el.innerHTML = typeBlock(d);
+  if (all) $('#chips').classList.add('all');
+  const name = $('#fName');
+  if (name && document.activeElement !== name && name.value !== d.name) name.value = d.name;
+}
+
 function editForm() {
   const d = draft;
   const sim = similarTo(d.embedding, d.id);
-  const suggested = (d.types || []).slice(0, 3).map((t) => t.id);
-  const chips = TYPES.map((t) => {
-    const isSug = suggested.includes(t.id);
-    return `<button class="chip ${d.type === t.id ? 'on' : ''} ${isSug ? '' : 'extra'}" data-type="${t.id}">${t.emoji} ${esc(t.label)}</button>`;
-  }).join('');
   openSheet(`<header class="sheet-head"><h2>${d.id ? 'Edit sticker' : 'New little thing'}</h2><button class="icon" data-act="close" aria-label="Close">✕</button></header>
     <div class="preview"><img src="${d.stickerURL}" alt="sticker" class="${d.cutting ? 'waiting' : ''}"></div>
     ${d.times ? cutBadge(d) : ''}
     ${sim ? `<button class="similar" data-act="use-similar" data-entry="${sim.id}"><img src="${stickerURL(sim)}" alt=""><span>Looks like your <b>${esc(sim.name)}</b>! Same group?</span></button>` : ''}
-    <label class="lbl">What is it? <small>${d.types ? 'AI guess, tap to fix' : ''}</small></label>
-    <div class="chips" id="chips">${chips}<button class="chip more" data-act="more-types">more…</button></div>
+    <div id="typeBlock">${typeBlock(d)}</div>
     <label class="lbl" for="fName">Name</label>
-    <input id="fName" class="field" value="${esc(d.name)}" maxlength="40" autocomplete="off">
+    <input id="fName" class="field" value="${esc(d.name)}" maxlength="40" autocomplete="off" placeholder="what would you call it?">
     <label class="lbl">Mood</label>
     <div class="moods">${MOODS.map((m) => `<button class="mood ${d.mood === m ? 'on' : ''}" data-mood="${m}">${m}</button>`).join('')}</div>
     <label class="lbl" for="fNote">Why I got it / how I felt</label>
@@ -359,7 +429,7 @@ async function saveDraft(btn) {
 function editEntry(id) {
   const e = state.list.find((x) => x.id === id);
   if (!e) return;
-  draft = { ...e, stickerBlob: e.sticker, photoBlob: e.photo, stickerURL: stickerURL(e), types: null };
+  draft = { ...e, stickerBlob: e.sticker, photoBlob: e.photo, stickerURL: stickerURL(e), types: null, guess: null, typeTouched: true };
   editForm();
 }
 
@@ -385,6 +455,7 @@ document.addEventListener('click', async (ev) => {
     syncDraftFromForm();
     const prevLabel = typeById(draft.type).label;
     draft.type = el.dataset.type;
+    draft.typeTouched = true;
     if (!draft.name || draft.name === prevLabel) draft.name = typeById(draft.type).label;
     const showAll = $('#chips').classList.contains('all');
     editForm();
@@ -395,7 +466,7 @@ document.addEventListener('click', async (ev) => {
   if (act === 'use-similar' && draft) {
     syncDraftFromForm();
     const s = state.list.find((e) => e.id === el.dataset.entry);
-    if (s) { draft.type = s.type; if (draft.name === typeById(draft.types?.[0]?.id).label) draft.name = s.name; }
+    if (s) { draft.type = s.type; draft.typeTouched = true; if (draft.name === typeById(draft.types?.[0]?.id).label) draft.name = s.name; }
     editForm(); return;
   }
   if (act === 'save') { el.disabled = true; await saveDraft(el); return; }

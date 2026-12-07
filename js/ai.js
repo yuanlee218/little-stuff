@@ -91,12 +91,19 @@ export async function recognize(blob) {
   const image = await RawImage.fromBlob(blob);
   const { image_embeds } = await m.vision(await m.clipProc(image));
   const embedding = norm(Array.from(image_embeds.data));
+  return { embedding, types: scoreTypes(m, embedding) };
+}
+
+// Item-type probabilities for any image embedding (e.g. photo + cut-out averaged), sorted high to low.
+function scoreTypes(m, embedding) {
   const logits = m.typeVecs.map((v) => cosine(v, embedding) * 100);
   const max = Math.max(...logits);
   const exps = logits.map((x) => Math.exp(x - max));
   const sum = exps.reduce((a, b) => a + b, 0);
-  const types = TYPES.map((t, k) => ({ id: t.id, p: exps[k] / sum })).sort((a, b) => b.p - a.p);
-  return { embedding, types };
+  return TYPES.map((t, k) => ({ id: t.id, p: exps[k] / sum })).sort((a, b) => b.p - a.p);
+}
+export async function classify(embedding) {
+  return scoreTypes(await loadModels(), norm(embedding));
 }
 
 // ---- 2) cut-out: RMBG foreground mask (slow, ~6 s on a laptop) ----

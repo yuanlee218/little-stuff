@@ -1,6 +1,6 @@
 // Background thread for the AI models, so the page stays responsive while they run.
 import * as AI from './ai.js';
-const { loadModels, recognize, cutout, onProgress } = AI;
+const { loadModels, recognize, classify, cutout, onProgress } = AI;
 
 onProgress((p) => self.postMessage({ kind: 'progress', p }));
 
@@ -11,6 +11,7 @@ self.onmessage = async ({ data }) => {
     let result;
     if (op === 'load') { await loadModels(); result = { backend: AI.backend }; }
     if (op === 'recognize') result = await recognize(blob);
+    if (op === 'classify') result = await classify(blob); // here "blob" is an embedding array
     if (op === 'cutout') {
       const mask = await cutout(blob);
       self.postMessage({ kind: 'result', id, result: mask, ms: Math.round(performance.now() - t0) }, [mask.buffer]);
