@@ -135,7 +135,8 @@ function recapView() {
   const days = new Set(list.map((e) => e.date)).size;
   const collage = list.map((e) => {
     const a = hash(e.id), b = hash(e.id + 'y');
-    return `<img src="${stickerURL(e)}" alt="${esc(e.name)}" data-entry="${e.id}" style="left:${8 + a * 64}%;top:${6 + b * 62}%;--r:${(a - 0.5) * 40}deg">`;
+    // one cell per sticker (no overlap, nothing spills out); a small tilt and nudge keep it hand-placed
+    return `<img src="${stickerURL(e)}" alt="${esc(e.name)}" data-entry="${e.id}" style="--r:${(a - 0.5) * 18}deg;--dx:${(a - 0.5) * 10}px;--dy:${(b - 0.5) * 10}px">`;
   }).join('');
   return `${title}
     <div class="recap card">
