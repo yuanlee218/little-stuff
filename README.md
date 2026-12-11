@@ -6,11 +6,11 @@
 
 Hsin-Yuan Lee · CPSC 1710 Intro to AI Applications, Yale, fall 2026
 
-| Snap → AI guess | Calendar | Collection | Monthly recap |
+| Day page | Calendar | Collection | Monthly recap |
 |---|---|---|---|
-| <img src="docs/add_form.png" width="200" alt="New item form: a scarf cut out as a sticker, with the AI's guess 'Clothing & bags' and three type chips"> | <img src="docs/calendar.png" width="200" alt="December calendar with a sticker on each day something was bought"> | <img src="docs/collection.png" width="200" alt="Collection screen: stickers grouped by item type"> | <img src="docs/recap.png" width="200" alt="December recap: counts, top mood and a sticker collage"> |
+| <img src="docs/day_page.jpg" width="200" alt="Day page for December 3: two keychain charms, a pigeon and a townhouse, each with a short note"> | <img src="docs/calendar.jpg" width="200" alt="December calendar with a sticker on each day something was bought"> | <img src="docs/collection.jpg" width="200" alt="Collection screen: stickers grouped by item type (charms, candle, hat)"> | <img src="docs/recap.jpg" width="200" alt="December recap: 8 little things, 6 happy days, mostly charms, and a sticker collage"> |
 
-<sub>Screenshots from the real app with 11 of my own purchases, in December 2026. The names and moods were filled in for the demo.</sub>
+<sub>Screenshots from my iPhone, with my own entries from December 2026.</sub>
 
 ---
 
