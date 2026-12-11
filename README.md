@@ -2,7 +2,7 @@
 
 **A sticker journal for the small things you love.** Snap a little purchase (a charm, a candle, a blind-box figure), and the phone recognizes what it is, cuts it out as a die-cut sticker, and places it on today's page of a hand-drawn calendar. Over the month the stickers build into a collection and a recap. All the AI runs on the phone.
 
-**Try it:** [yuanlee218.github.io/little-stuff](https://yuanlee218.github.io/little-stuff/) (best on an iPhone in Safari: Share → Add to Home Screen) · **Slides:** [final presentation](https://claude.ai/artifact/QZvDUCausnGZ95KEsEQFGS)
+**Try it:** [yuanlee218.github.io/little-stuff](https://yuanlee218.github.io/little-stuff/) (best on an iPhone in Safari: Share → Add to Home Screen) · **Slides:** [final presentation](https://claude.ai/artifact/QZvDUCausnGZ95KEsEQFGS) · **Demo video:** [walkthrough on Loom](https://www.loom.com/share/b5960b7cbeb444dface5b55e2d4089db)
 
 Hsin-Yuan Lee · CPSC 1710 Intro to AI Applications, Yale, fall 2026
 
