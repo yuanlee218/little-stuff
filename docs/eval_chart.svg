@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Item-type accuracy on 25 real purchases</title>
+  <desc id="d">Top-1 item-type accuracy: first label list 24%, rebuilt label list 72%, rebuilt list plus cut-out 80%. Genre accuracy for reference: 88%.</desc>
+  <style>
+    .bg { fill: #ffffff; } .ink { fill: #191919; } .sub { fill: #666666; } .grid { stroke: #e6e6e6; stroke-width: 1; }
+    .base { stroke: #9c9c9c; stroke-width: 1; } .bar { fill: #257de0; } .ref { stroke: #666666; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #191919; } .ink { fill: #efefef; } .sub { fill: #9c9c9c; } .grid { stroke: #2e2e2e; }
+      .base { stroke: #666666; } .bar { fill: #338ced; } .ref { stroke: #9c9c9c; }
+    }
+  </style>
+  <rect class="bg" width="720" height="360" rx="8"/>
+  <text class="ink" x="32" y="40" font-size="18" font-weight="600">Item type right on the first guess (25 real purchases)</text>
+  <text class="sub" x="32" y="62" font-size="13">Same model (CLIP ViT-B/32), no training. Only the label list and the input changed.</text>
+  <!-- plot: y 90..300 for 100..0 % -->
+  <line class="grid" x1="90" y1="90" x2="690" y2="90"/>
+  <line class="grid" x1="90" y1="142.5" x2="690" y2="142.5"/>
+  <line class="grid" x1="90" y1="195" x2="690" y2="195"/>
+  <line class="grid" x1="90" y1="247.5" x2="690" y2="247.5"/>
+  <text class="sub" x="80" y="94" font-size="12" text-anchor="end">100%</text>
+  <text class="sub" x="80" y="146.5" font-size="12" text-anchor="end">75%</text>
+  <text class="sub" x="80" y="199" font-size="12" text-anchor="end">50%</text>
+  <text class="sub" x="80" y="251.5" font-size="12" text-anchor="end">25%</text>
+  <text class="sub" x="80" y="304" font-size="12" text-anchor="end">0%</text>
+  <!-- genre reference 88% -> y = 300 - 0.88*210 = 115.2 -->
+  <line class="ref" x1="90" y1="115.2" x2="690" y2="115.2"/>
+  <text class="sub" x="96" y="109" font-size="12">Genre (7 classes): 88%</text>
+  <!-- bars: width 120, centers 190, 390, 590; heights 24%=50.4, 72%=151.2, 80%=168 -->
+  <path class="bar" d="M130 300 V253.6 a4 4 0 0 1 4 -4 H246 a4 4 0 0 1 4 4 V300 Z"/>
+  <path class="bar" d="M330 300 V152.8 a4 4 0 0 1 4 -4 H446 a4 4 0 0 1 4 4 V300 Z"/>
+  <path class="bar" d="M530 300 V136 a4 4 0 0 1 4 -4 H646 a4 4 0 0 1 4 4 V300 Z"/>
+  <text fill="#ffffff" x="190" y="272" font-size="15" font-weight="600" text-anchor="middle">24%</text>
+  <text fill="#ffffff" x="390" y="172" font-size="15" font-weight="600" text-anchor="middle">72%</text>
+  <text fill="#ffffff" x="590" y="156" font-size="15" font-weight="600" text-anchor="middle">80%</text>
+  <line class="base" x1="90" y1="300" x2="690" y2="300"/>
+  <text class="ink" x="190" y="322" font-size="13" text-anchor="middle">First label list</text>
+  <text class="sub" x="190" y="340" font-size="12" text-anchor="middle">11 types, photo only</text>
+  <text class="ink" x="390" y="322" font-size="13" text-anchor="middle">Rebuilt label list</text>
+  <text class="sub" x="390" y="340" font-size="12" text-anchor="middle">26 types, photo only</text>
+  <text class="ink" x="590" y="322" font-size="13" text-anchor="middle">Rebuilt list + cut-out</text>
+  <text class="sub" x="590" y="340" font-size="12" text-anchor="middle">photo and sticker averaged</text>
+</svg>
